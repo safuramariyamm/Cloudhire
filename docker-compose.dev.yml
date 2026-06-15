@@ -1,0 +1,69 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: cloudhire_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: cloudhire_secret
+      MONGO_INITDB_DATABASE: cloudhire
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - cloudhire_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: builder
+    container_name: cloudhire_backend
+    command: npm run dev
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      MONGODB_URI: mongodb://admin:cloudhire_secret@mongodb:27017/cloudhire?authSource=admin
+      JWT_SECRET: dev_jwt_secret
+      JWT_EXPIRE: 15m
+      JWT_REFRESH_SECRET: dev_jwt_refresh_secret
+      JWT_REFRESH_EXPIRE: 7d
+      CLIENT_URL: http://localhost:3000
+      LOG_LEVEL: debug
+    volumes:
+      - ./backend/src:/app/src
+      - backend_uploads:/app/uploads
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongodb
+    networks:
+      - cloudhire_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: builder
+    container_name: cloudhire_frontend
+    command: npm run dev
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+    volumes:
+      - ./frontend/src:/app/src
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - cloudhire_network
+
+volumes:
+  mongo_data:
+  backend_uploads:
+
+networks:
+  cloudhire_network:
+    driver: bridge

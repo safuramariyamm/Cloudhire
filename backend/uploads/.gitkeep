@@ -1,0 +1,2 @@
+# This directory stores locally uploaded files (resumes, logos)
+# In production, replace with AWS S3 (see middleware/upload.ts)
